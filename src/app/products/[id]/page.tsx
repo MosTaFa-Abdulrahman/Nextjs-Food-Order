@@ -1,13 +1,20 @@
-import { Flame } from "lucide-react";
 import Image from "next/image";
+
+// Icons
+import { Flame } from "lucide-react";
 
 // Components
 import Price from "@/components/product/Price";
 
-// Dummy-Data
-import { Single_Product as singleProduct } from "../../../dummyData";
+// Actions
+import { getSingleProduct } from "@/actions/actions";
+import { ProductType } from "@/types/types";
 
-function Product() {
+async function Product({ params }: { params: { id: string } }) {
+  const { id } = await params;
+
+  const singleProduct: ProductType = await getSingleProduct(id);
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-white to-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -55,7 +62,7 @@ function Product() {
               {/* Price Component */}
               <Price
                 price={singleProduct.price}
-                id={singleProduct.id}
+                product={singleProduct}
                 options={singleProduct.options}
               />
             </div>

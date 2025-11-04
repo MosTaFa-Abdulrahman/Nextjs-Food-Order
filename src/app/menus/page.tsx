@@ -1,14 +1,19 @@
-import { UtensilsCrossed, ChefHat, ArrowRight, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-// Dummy-Data
-import {
-  Menu_Categories as menuCategories,
-  Menu_Colors as colors,
-} from "../../dummyData";
+// Icons
+import { UtensilsCrossed, ChefHat, ArrowRight, Sparkles } from "lucide-react";
 
-function Menus() {
+// Dummy-Data
+import { Menu_Colors as colors } from "../../dummyData";
+
+// Actions && Types
+import { getAllCategories } from "@/actions/actions";
+import { MenuCategoryType } from "@/types/types";
+
+async function Menus() {
+  const menuCategories: MenuCategoryType = await getAllCategories();
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
       {/* Hero Section */}

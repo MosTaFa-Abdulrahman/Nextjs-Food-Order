@@ -1,7 +1,21 @@
-import { ArrowRight, Truck, Trash } from "lucide-react";
+"use client";
+
+import { useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
+
+// Icons
+import { ArrowRight, Truck, Trash } from "lucide-react";
+
+// Zustand
+import { useCartStore } from "@/store/store";
 
 function Cart() {
+  const { products, totalItems, totalPrice, removeFromCart } = useCartStore();
+  useEffect(() => {
+    useCartStore.persist.rehydrate();
+  }, []);
+
   return (
     <div className="min-h-[calc(100vh-6rem)] md:min-h-[calc(100vh-9rem)] flex flex-col text-red-500 lg:flex-row">
       {/* PRODUCTS CONTAINER */}
@@ -11,93 +25,53 @@ function Cart() {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
             Shopping Cart
           </h1>
-          <p className="text-gray-600">3 items in your cart</p>
+          <p className="text-gray-600">{totalItems} items in your cart</p>
         </div>
 
         {/* SINGLE ITEM */}
-        <div className="flex items-center justify-between mb-6 p-4 bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow">
-          <div className="relative w-24 h-24 rounded-lg overflow-hidden">
-            <Image
-              src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=500&q=80"
-              alt="Margherita Pizza"
-              fill
-              className="object-cover"
-            />
+        {products?.map((item) => (
+          <div
+            key={item?.price}
+            className="flex items-center justify-between mb-6 p-4 bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow"
+          >
+            <div className="relative w-24 h-24 rounded-lg overflow-hidden">
+              <Image
+                src={item?.img || ""}
+                alt="Margherita Pizza"
+                fill
+                className="object-cover"
+              />
+            </div>
+            <div className="flex-1 mx-4">
+              <h2 className="uppercase text-lg font-bold text-gray-900">
+                {item.title}
+              </h2>
+              <span className="text-sm text-gray-600">{item.optionTitle}</span>
+            </div>
+            <div className="text-right">
+              <h3 className="font-bold text-xl text-gray-900">${item.price}</h3>
+              <p className="text-xs text-gray-500">
+                ${item.price} × {item.quantity}
+              </p>
+            </div>
+            <button
+              className="ml-4 p-2 hover:bg-red-100 rounded-full transition-colors"
+              onClick={() => removeFromCart(item)}
+            >
+              <Trash className="w-5 h-5 cursor-pointer" />
+            </button>
           </div>
-          <div className="flex-1 mx-4">
-            <h2 className="uppercase text-lg font-bold text-gray-900">
-              Margherita Pizza
-            </h2>
-            <span className="text-sm text-gray-600">Large</span>
-          </div>
-          <div className="text-right">
-            <h3 className="font-bold text-xl text-gray-900">$25.98</h3>
-            <p className="text-xs text-gray-500">$12.99 × 2</p>
-          </div>
-          <button className="ml-4 p-2 hover:bg-red-100 rounded-full transition-colors">
-            <Trash className="w-5 h-5 cursor-pointer" />
-          </button>
-        </div>
-
-        {/* SINGLE ITEM */}
-        <div className="flex items-center justify-between mb-6 p-4 bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow">
-          <div className="relative w-24 h-24 rounded-lg overflow-hidden">
-            <Image
-              src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&q=80"
-              alt="Beef Burger"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="flex-1 mx-4">
-            <h2 className="uppercase text-lg font-bold text-gray-900">
-              Beef Burger
-            </h2>
-            <span className="text-sm text-gray-600">Double</span>
-          </div>
-          <div className="text-right">
-            <h3 className="font-bold text-xl text-gray-900">$13.99</h3>
-            <p className="text-xs text-gray-500">$13.99 × 1</p>
-          </div>
-          <button className="ml-4 p-2 hover:bg-red-100 rounded-full transition-colors">
-            <Trash className="w-5 h-5 cursor-pointer" />
-          </button>
-        </div>
-
-        {/* SINGLE ITEM */}
-        <div className="flex items-center justify-between mb-6 p-4 bg-white rounded-xl shadow-md hover:shadow-lg transition-shadow">
-          <div className="relative w-24 h-24 rounded-lg overflow-hidden">
-            <Image
-              src="https://images.unsplash.com/photo-1612874742237-6526221588e3?w=500&q=80"
-              alt="Pasta Carbonara"
-              fill
-              className="object-cover"
-            />
-          </div>
-          <div className="flex-1 mx-4">
-            <h2 className="uppercase text-lg font-bold text-gray-900">
-              Pasta Carbonara
-            </h2>
-            <span className="text-sm text-gray-600">Large</span>
-          </div>
-          <div className="text-right">
-            <h3 className="font-bold text-xl text-gray-900">$17.99</h3>
-            <p className="text-xs text-gray-500">$17.99 × 1</p>
-          </div>
-          <button className="ml-4 p-2 hover:bg-red-100 rounded-full transition-colors">
-            <Trash className="w-5 h-5 cursor-pointer" />
-          </button>
-        </div>
+        ))}
 
         {/* Continue Shopping Link */}
         <div className="mt-4">
-          <a
+          <Link
             href="/menus"
             className="inline-flex items-center gap-2 text-red-500 hover:text-red-600 font-semibold transition-colors"
           >
             <ArrowRight className="w-4 h-4 rotate-180" />
             <span>Continue Shopping</span>
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -111,8 +85,8 @@ function Cart() {
         {/* Price Breakdown */}
         <div className="bg-white p-6 rounded-xl shadow-sm space-y-4">
           <div className="flex justify-between text-gray-700">
-            <span>Subtotal (3 items)</span>
-            <span className="font-semibold">$57.96</span>
+            <span>Subtotal ({totalItems} items)</span>
+            <span className="font-semibold">${totalPrice}</span>
           </div>
           <div className="flex justify-between text-gray-700">
             <span>Service Cost</span>
@@ -130,7 +104,9 @@ function Cart() {
             <span className="text-gray-900 font-semibold">
               TOTAL (INCL. VAT)
             </span>
-            <span className="text-2xl font-bold text-gray-900">$57.96</span>
+            <span className="text-2xl font-bold text-gray-900">
+              ${totalPrice}
+            </span>
           </div>
         </div>
 

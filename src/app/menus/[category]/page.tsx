@@ -1,11 +1,23 @@
-import { ShoppingCart, Grid3x3 } from "lucide-react";
 import Image from "next/image";
 
-// Dummy-Data
-import { Featured_Products as featuredProducts } from "../../../dummyData";
+// Icons
+import { Grid3x3 } from "lucide-react";
+
+// Actions
+import { getAllProductsForCategory } from "@/actions/actions";
+
+// Types
+import { ProductType } from "@/types/types";
+import Link from "next/link";
+type Props = {
+  params: { category: string };
+};
 
 // Get All Products Depenent on -> ((Category-Slug 🤞)) From Params
-function Category() {
+async function Category({ params }: Props) {
+  const { category } = await params;
+  const products: ProductType[] = await getAllProductsForCategory(category);
+
   return (
     <section className="py-16 bg-gradient-to-b from-white to-gray-50 min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -25,7 +37,7 @@ function Category() {
 
         {/* Products Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {featuredProducts?.map((product) => (
+          {products?.map((product) => (
             <div
               key={product.id}
               className="group bg-white rounded-2xl shadow-md hover:shadow-2xl transition-all duration-300 overflow-hidden transform hover:-translate-y-2"
@@ -33,7 +45,7 @@ function Category() {
               {/* Image Container */}
               <div className="relative h-64 overflow-hidden bg-gray-100">
                 <Image
-                  src={product.image || ""}
+                  src={product?.image || ""}
                   alt={product.title}
                   fill
                   className="object-cover group-hover:scale-110 transition-transform duration-500"
@@ -43,9 +55,11 @@ function Category() {
               {/* Content */}
               <div className="p-6">
                 {/* Title */}
-                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-red-500 transition-colors">
-                  {product.title}
-                </h3>
+                <Link href={`/products/${product.id}`}>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-red-500 transition-colors">
+                    {product.title}
+                  </h3>
+                </Link>
 
                 {/* Description */}
                 <p className="text-gray-600 text-sm mb-4 line-clamp-2">
@@ -59,13 +73,6 @@ function Category() {
                       ${product.price}
                     </span>
                   </div>
-
-                  <button
-                    className="group/btn bg-red-500 hover:bg-red-600 text-white p-3 rounded-full shadow-lg hover:shadow-xl transition-all transform hover:scale-110"
-                    aria-label="Add to cart"
-                  >
-                    <ShoppingCart className="w-5 h-5 group-hover/btn:animate-bounce" />
-                  </button>
                 </div>
               </div>
             </div>

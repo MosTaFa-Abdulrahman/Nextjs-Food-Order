@@ -1,6 +1,49 @@
-import { Chrome, Facebook, Shield, Sparkles, Utensils } from "lucide-react";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+
+// Icons
+import { Chrome, Shield, Sparkles, Utensils } from "lucide-react";
+
+// Next-Auth
+import { signIn, useSession } from "next-auth/react";
 
 function Login() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const callbackUrl = searchParams.get("callbackUrl") || "/";
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.push(callbackUrl);
+    }
+  }, [status, router, callbackUrl]);
+
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    try {
+      await signIn("google", { callbackUrl });
+    } catch (error) {
+      console.error("Sign in error:", error);
+      setIsLoading(false);
+    }
+  };
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600 font-medium">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50 flex items-center justify-center p-4">
       <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-0">
@@ -80,17 +123,24 @@ function Login() {
           {/* Social Login Buttons */}
           <div className="space-y-4 mb-8">
             {/* Google Login */}
-            <button className="w-full flex items-center justify-center gap-4 bg-white border-2 border-gray-200 hover:border-red-500 hover:bg-red-50 text-gray-700 font-semibold py-4 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg group cursor-pointer">
-              <div className="w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-sm">
-                <Chrome className="w-5 h-5 text-red-500" />
-              </div>
-              <span className="text-lg">Continue with Google</span>
-            </button>
-
-            {/* Facebook Login */}
-            <button className="w-full flex items-center justify-center gap-4 bg-[#1877F2] hover:bg-[#0C63D4] text-white font-semibold py-4 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg cursor-pointer">
-              <Facebook className="w-6 h-6 fill-current" />
-              <span className="text-lg">Continue with Facebook</span>
+            <button
+              onClick={handleGoogleSignIn}
+              disabled={isLoading}
+              className="w-full flex items-center justify-center gap-4 bg-white border-2 border-gray-200 hover:border-red-500 hover:bg-red-50 text-gray-700 font-semibold py-4 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 hover:shadow-lg group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+            >
+              {isLoading ? (
+                <>
+                  <div className="w-6 h-6 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+                  <span className="text-lg">Signing in...</span>
+                </>
+              ) : (
+                <>
+                  <div className="w-6 h-6 bg-white rounded-full flex items-center justify-center shadow-sm">
+                    <Chrome className="w-5 h-5 text-red-500" />
+                  </div>
+                  <span className="text-lg">Continue with Google</span>
+                </>
+              )}
             </button>
           </div>
 

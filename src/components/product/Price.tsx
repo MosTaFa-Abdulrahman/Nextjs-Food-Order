@@ -1,23 +1,52 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
+// Icons
 import { ShoppingCart, Plus, Minus, Check } from "lucide-react";
 
+// Zustand
+import { useCartStore } from "@/store/store";
+import toast from "react-hot-toast";
+
+// Types
+import { ProductType } from "@/types/types";
 type Props = {
   price: number;
-  id: number;
+  id: string;
+  product: ProductType;
   options?: { title: string; additionalPrice: number }[];
 };
 
-function Price({ price, id, options }: Props) {
+function Price({ price, product, options }: Props) {
   const [total, setTotal] = useState(price);
   const [quantity, setQuantity] = useState(1);
   const [selected, setSelected] = useState(0);
 
+  // Zustand
+  const { addToCart } = useCartStore();
   useEffect(() => {
-    setTotal(
-      quantity * (options ? price + options[selected].additionalPrice : price)
-    );
+    useCartStore.persist.rehydrate();
+  }, []);
+
+  useEffect(() => {
+    // Ensure price is a valid number
+    const basePrice = Number(price) || 0;
+
+    // Calculate additional price safely
+    const additionalPrice =
+      options &&
+      options[selected] &&
+      typeof options[selected].additionalPrice === "number"
+        ? Number(options[selected].additionalPrice)
+        : 0;
+
+    const calculatedTotal = quantity * (basePrice + additionalPrice);
+
+    // Only update if it's a valid number
+    if (!isNaN(calculatedTotal)) {
+      setTotal(calculatedTotal);
+    }
   }, [quantity, selected, options, price]);
 
   const handleDecrease = () => {
@@ -28,17 +57,36 @@ function Price({ price, id, options }: Props) {
     setQuantity((prev) => (prev < 9 ? prev + 1 : 9));
   };
 
+  // Handle Add
+  const handleAddToCart = () => {
+    addToCart({
+      id: product.id,
+      title: product.title,
+      img: product.image,
+      price: total,
+      ...(product.options?.length && {
+        optionTitle: product.options[selected].title,
+      }),
+      quantity: quantity,
+    });
+
+    toast.success("Added Success 🤘");
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {/* Price Display */}
       <div className="flex items-baseline gap-2">
         <h2 className="text-4xl font-bold text-gray-900">
-          ${total.toFixed(2)}
+          $
+          {typeof total === "number" && !isNaN(total)
+            ? total.toFixed(2)
+            : "0.00"}
         </h2>
-        {options && options[selected].additionalPrice > 0 && (
+        {options && options[selected]?.additionalPrice > 0 && (
           <span className="text-sm text-gray-500">
-            (${price.toFixed(2)} + $
-            {options[selected].additionalPrice.toFixed(2)}) × {quantity}
+            (${Number(price).toFixed(2)} + $
+            {Number(options[selected].additionalPrice).toFixed(2)}) × {quantity}
           </span>
         )}
       </div>
@@ -66,7 +114,7 @@ function Price({ price, id, options }: Props) {
                 </span>
                 {option.additionalPrice > 0 && (
                   <span className="block text-xs mt-1 opacity-90">
-                    +${option.additionalPrice.toFixed(2)}
+                    +${Number(option.additionalPrice).toFixed(2)}
                   </span>
                 )}
               </button>
@@ -109,7 +157,10 @@ function Price({ price, id, options }: Props) {
         </div>
 
         {/* Add to Cart Button */}
-        <button className="flex-1 sm:min-w-[240px] flex items-center justify-center gap-3 bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-8 rounded-lg ring-2 ring-red-500 hover:ring-offset-2 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl uppercase tracking-wide cursor-pointer">
+        <button
+          className="flex-1 sm:min-w-[240px] flex items-center justify-center gap-3 bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-8 rounded-lg ring-2 ring-red-500 hover:ring-offset-2 transition-all duration-200 transform hover:scale-105 shadow-lg hover:shadow-xl uppercase tracking-wide cursor-pointer"
+          onClick={handleAddToCart}
+        >
           <ShoppingCart className="w-5 h-5" />
           <span>Add to Cart</span>
         </button>

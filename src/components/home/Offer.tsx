@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Clock, ShoppingCart, Flame, Sparkles, ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+
+// Icons
+import { Clock, ShoppingCart, Flame, Sparkles, ArrowRight } from "lucide-react";
 
 export default function Offer() {
   const [mounted, setMounted] = useState(false);

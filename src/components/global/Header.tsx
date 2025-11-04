@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
+
+// Icons
 import {
   Menu,
   X,
@@ -12,14 +15,31 @@ import {
   Mail,
   Clock,
   LogIn,
+  LogOut,
+  User,
+  ChevronDown,
+  ShoppingBasketIcon,
 } from "lucide-react";
-import Link from "next/link";
+
+// Next-Auth
+import { useSession, signOut } from "next-auth/react";
+
+// Zustand
+import { useCartStore } from "@/store/store";
+import Image from "next/image";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [cartCount] = useState(3);
-  const currentUser = true; // Change based on your auth state
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  // Next-Auth
+  const { data: session, status } = useSession();
+  const currentUser = session?.user;
+
+  // Zustand
+  const { totalItems } = useCartStore();
 
   // Handle scroll effect
   useEffect(() => {
@@ -40,6 +60,22 @@ export default function Header() {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  // Close user menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest(".user-menu")) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, []);
+
+  const handleLogout = async () => {
+    await signOut({ callbackUrl: "/" });
+  };
 
   return (
     <>
@@ -112,15 +148,86 @@ export default function Header() {
                 <span>01150336189</span>
               </a>
 
-              {/* Orders or Login */}
+              {/* User Menu or Login */}
               {currentUser ? (
-                <Link
-                  href="/orders"
-                  className="group flex items-center space-x-2 text-gray-700 hover:text-red-500 font-medium transition-colors"
-                >
-                  <Package className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                  <span>Orders</span>
-                </Link>
+                <div className="relative user-menu">
+                  <button
+                    onClick={() => setUserMenuOpen(!userMenuOpen)}
+                    className="group flex items-center space-x-2 text-gray-700 hover:text-red-500 font-medium transition-colors"
+                  >
+                    {currentUser.image ? (
+                      <img
+                        src={currentUser.image}
+                        alt={currentUser.name || "User"}
+                        className="w-8 h-8 rounded-full border-2 border-gray-300 group-hover:border-red-500 transition-colors"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white font-bold">
+                        {currentUser.name?.charAt(0) ||
+                          currentUser.email?.charAt(0) ||
+                          "U"}
+                      </div>
+                    )}
+                    <span>{currentUser.name || "Account"}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform ${
+                        userMenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {/* Dropdown Menu */}
+                  {userMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="px-4 py-3 border-b border-gray-100">
+                        <p className="text-sm font-semibold text-gray-900">
+                          {currentUser.name}
+                        </p>
+                        <p className="text-xs text-gray-500 truncate">
+                          {currentUser.email}
+                        </p>
+                      </div>
+
+                      <Link
+                        href="/orders"
+                        className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-red-50 hover:text-red-500 transition-colors"
+                        onClick={() => setUserMenuOpen(false)}
+                      >
+                        <Package className="w-4 h-4" />
+                        <span>Orders</span>
+                      </Link>
+                      {currentUser.isAdmin && (
+                        <Link
+                          href="/products"
+                          className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-red-50 hover:text-red-500 transition-colors"
+                          onClick={() => setUserMenuOpen(false)}
+                        >
+                          <ShoppingBasketIcon className="w-4 h-4" />
+                          <span>Products</span>
+                        </Link>
+                      )}
+
+                      <Link
+                        href="/profile"
+                        className="flex items-center space-x-3 px-4 py-3 text-gray-700 hover:bg-red-50 hover:text-red-500 transition-colors"
+                        onClick={() => setUserMenuOpen(false)}
+                      >
+                        <User className="w-4 h-4" />
+                        <span>Profile</span>
+                      </Link>
+
+                      <div className="border-t border-gray-100 mt-2 pt-2">
+                        <button
+                          onClick={handleLogout}
+                          className="flex items-center space-x-3 px-4 py-3 text-red-600 hover:bg-red-50 transition-colors w-full"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>Logout</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <Link
                   href="/login"
@@ -132,31 +239,39 @@ export default function Header() {
               )}
 
               {/* Cart */}
-              <Link
-                href="/cart"
-                className="group relative flex items-center space-x-2 text-gray-700 hover:text-red-500 transition-colors"
-              >
-                <div className="relative">
-                  <ShoppingCart className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
-                      {cartCount}
-                    </span>
-                  )}
-                </div>
-                <span className="font-medium">Cart</span>
-              </Link>
+              {currentUser && (
+                <Link
+                  href="/cart"
+                  className="group relative flex items-center space-x-2 text-gray-700 hover:text-red-500 transition-colors"
+                >
+                  <div className="relative">
+                    <ShoppingCart className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                    {totalItems > 0 ? (
+                      <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
+                        {totalItems}
+                      </span>
+                    ) : (
+                      <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
+                        0
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-medium">Cart</span>
+                </Link>
+              )}
             </div>
 
             {/* Mobile Cart Icon Only */}
-            <Link href="/cart" className="lg:hidden relative p-2">
-              <ShoppingCart className="w-6 h-6 text-gray-700" />
-              {cartCount > 0 && (
-                <span className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </Link>
+            {currentUser && (
+              <Link href="/cart" className="lg:hidden relative p-2">
+                <ShoppingCart className="w-6 h-6 text-gray-700" />
+                {cartCount > 0 && (
+                  <span className="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -190,6 +305,35 @@ export default function Header() {
             </button>
           </div>
 
+          {/* User Info Section - Mobile */}
+          {currentUser && (
+            <div className="px-6 py-4 border-b border-white/20 bg-white/10">
+              <div className="flex items-center space-x-3">
+                {currentUser.image ? (
+                  <img
+                    src={currentUser.image}
+                    alt={currentUser.name || "User"}
+                    className="w-12 h-12 rounded-full border-2 border-white"
+                  />
+                ) : (
+                  <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-red-500 font-bold text-lg">
+                    {currentUser.name?.charAt(0) ||
+                      currentUser.email?.charAt(0) ||
+                      "U"}
+                  </div>
+                )}
+                <div>
+                  <p className="text-white font-semibold">
+                    {currentUser.name || "User"}
+                  </p>
+                  <p className="text-white/80 text-sm truncate">
+                    {currentUser.email}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Mobile Menu Content */}
           <nav className="flex-1 px-6 py-8 space-y-2 overflow-y-auto">
             <Link
@@ -210,33 +354,68 @@ export default function Header() {
               <span className="text-lg font-medium">Menu</span>
             </Link>
 
-            <Link
-              href="/working-hours"
-              className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Clock className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              <span className="text-lg font-medium">Working Hours</span>
-            </Link>
-
-            <Link
-              href="/contact"
-              className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Mail className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              <span className="text-lg font-medium">Contact</span>
-            </Link>
-
-            {currentUser ? (
+            {currentUser?.isAdmin && (
               <Link
-                href="/orders"
+                href="/products"
                 className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group"
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <Package className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="text-lg font-medium">Orders</span>
+                <ShoppingBasketIcon className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="text-lg font-medium">Products</span>
               </Link>
+            )}
+
+            {currentUser ? (
+              <>
+                <Link
+                  href="/orders"
+                  className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <Package className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                  <span className="text-lg font-medium">Orders</span>
+                </Link>
+
+                <Link
+                  href="/profile"
+                  className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <User className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                  <span className="text-lg font-medium">Profile</span>
+                </Link>
+
+                <Link
+                  href="/cart"
+                  className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <div className="relative">
+                    <ShoppingCart className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                    {cartCount > 0 && (
+                      <span className="absolute -top-1 -right-1 bg-white text-red-500 text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                        {cartCount}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-lg font-medium">
+                    Cart ({cartCount})
+                  </span>
+                </Link>
+
+                <div className="pt-4 mt-4 border-t border-white/20">
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group w-full"
+                  >
+                    <LogOut className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                    <span className="text-lg font-medium">Logout</span>
+                  </button>
+                </div>
+              </>
             ) : (
               <Link
                 href="/login"
@@ -247,22 +426,6 @@ export default function Header() {
                 <span className="text-lg font-medium">Login</span>
               </Link>
             )}
-
-            <Link
-              href="/cart"
-              className="flex items-center space-x-4 text-white hover:bg-white/10 px-4 py-4 rounded-lg transition-all group"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <div className="relative">
-                <ShoppingCart className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-white text-red-500 text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                    {cartCount}
-                  </span>
-                )}
-              </div>
-              <span className="text-lg font-medium">Cart ({cartCount})</span>
-            </Link>
           </nav>
 
           {/* Mobile Menu Footer */}
